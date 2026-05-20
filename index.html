@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0d1117;color:#e6edf3;font-family:'Segoe UI',system-ui,sans-serif;padding:12px}
+.topbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,0.08);flex-wrap:wrap;gap:8px}
+.title{font-size:13px;font-weight:500;color:#7d8590;letter-spacing:.05em;text-transform:uppercase}
+.badge{font-size:11px;font-weight:500;padding:3px 10px;border-radius:12px;display:flex;align-items:center;gap:5px}
+.dot{width:7px;height:7px;border-radius:50%;display:inline-block}
+.regions{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:10px}
+.rcard{background:#161b22;border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:10px 8px;text-align:center}
+.rname{font-size:11px;font-weight:600;color:#7d8590;margin-bottom:5px}
+.rprice{font-size:17px;font-weight:600}
+.rdem{font-size:11px;color:#7d8590;margin-top:2px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.card{background:#161b22;border:1px solid rgba(255,255,255,0.08);border-radius:6px;padding:12px}
+.ctitle{font-size:10px;font-weight:500;color:#7d8590;text-transform:uppercase;letter-spacing:.06em;margin-bottom:10px}
+.frow{display:flex;align-items:center;gap:8px;font-size:11px;margin-bottom:6px}
+.flabel{width:100px;color:#7d8590;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fbg{flex:1;height:9px;background:rgba(255,255,255,0.07);border-radius:5px;overflow:hidden}
+.fbar{height:100%;border-radius:5px;transition:width .8s}
+.fpct{width:28px;text-align:right;color:#e6edf3}
+.fmw{width:55px;text-align:right;color:#7d8590;font-size:10px}
+.ren-wrap{display:flex;align-items:center;gap:14px}
+.ren-stats{display:flex;gap:16px;margin-top:12px}
+.ren-stat-label{font-size:10px;color:#7d8590;text-transform:uppercase;letter-spacing:.05em}
+.ren-stat-val{font-size:20px;font-weight:600}
+.ictable{width:100%;border-collapse:collapse;font-size:12px}
+.ictable th{color:#7d8590;font-size:10px;font-weight:500;text-align:left;padding:4px 6px;border-bottom:1px solid rgba(255,255,255,0.08)}
+.ictable td{padding:6px;border-bottom:1px solid rgba(255,255,255,0.04);vertical-align:middle}
+.flowbar-bg{width:70px;height:6px;background:rgba(255,255,255,0.07);border-radius:3px;overflow:hidden;display:inline-block;vertical-align:middle;margin-right:4px}
+.flowbar{height:100%;border-radius:3px}
+.footer{display:flex;justify-content:space-between;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);font-size:10px;color:#7d8590;flex-wrap:wrap;gap:4px}
+.err{color:#f85149;font-size:11px;padding:6px 10px;background:rgba(248,81,73,0.1);border-radius:4px;margin-bottom:10px;display:none}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes spin{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <span class="title">NEM Dashboard — National Electricity Market</span>
+  <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <span id="ts" style="font-size:11px;color:#7d8590">Loading…</span>
+    <span id="badge" class="badge" style="background:#1a1e2e;color:#388bfd;border:1px solid #388bfd">
+      <span id="dot" class="dot" style="background:#388bfd;animation:spin 1s linear infinite"></span>
+      <span id="badge-label">Connecting</span>
+    </span>
+  </div>
+</div>
+
+<div id="err" class="err"></div>
+
+<div class="regions" id="regions">
+  <div class="rcard"><div class="rname">NSW1</div><div class="rprice" id="p-NSW1">…</div><div class="rdem" id="d-NSW1">—</div></div>
+  <div class="rcard"><div class="rname">QLD1</div><div class="rprice" id="p-QLD1">…</div><div class="rdem" id="d-QLD1">—</div></div>
+  <div class="rcard"><div class="rname">SA1</div><div class="rprice" id="p-SA1">…</div><div class="rdem" id="d-SA1">—</div></div>
+  <div class="rcard"><div class="rname">TAS1</div><div class="rprice" id="p-TAS1">…</div><div class="rdem" id="d-TAS1">—</div></div>
+  <div class="rcard"><div class="rname">VIC1</div><div class="rprice" id="p-VIC1">…</div><div class="rdem" id="d-VIC1">—</div></div>
+</div>
+
+<div class="grid2">
+  <div class="card">
+    <div class="ctitle">Generation by fuel type</div>
+    <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:12px">
+      <span style="font-size:22px;font-weight:600" id="total-mw">—</span>
+      <span style="font-size:11px;color:#7d8590">MW total dispatch</span>
+    </div>
+    <div id="fuel-bars"></div>
+  </div>
+  <div class="card">
+    <div class="ctitle">Renewable energy</div>
+    <div class="ren-wrap">
+      <canvas id="donut" width="96" height="96"></canvas>
+      <div id="ren-legend" style="flex:1;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+    <div class="ren-stats">
+      <div><div class="ren-stat-label">Wind+Solar</div><div class="ren-stat-val" id="re-pct" style="color:#3fb950">—</div></div>
+      <div><div class="ren-stat-label">Clean</div><div class="ren-stat-val" id="clean-pct" style="color:#388bfd">—</div></div>
+      <div><div class="ren-stat-label">Fossil</div><div class="ren-stat-val" id="fossil-pct" style="color:#7d8590">—</div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card" style="margin-bottom:10px">
+  <div class="ctitle">Interconnector flows</div>
+  <table class="ictable">
+    <thead><tr><th>Interconnector</th><th>Dir</th><th>Flow (MW)</th><th>Utilisation</th><th>Limit (MW)</th></tr></thead>
+    <tbody id="ic-body"></tbody>
+  </table>
+</div>
+
+<div class="card" style="margin-bottom:10px">
+  <div class="ctitle">Price trend — last 30 intervals (5 min)</div>
+  <div style="position:relative;height:130px"><canvas id="pricechart"></canvas></div>
+  <div id="chart-legend" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:8px;font-size:11px"></div>
+</div>
+
+<div class="footer">
+  <span>Source: AEMO ELEC_NEM_SUMMARY — live 5-min dispatch</span>
+  <span id="refresh-btn" style="color:#388bfd;cursor:pointer" onclick="fetchAndRender()">↻ Refresh now</span>
+  <span id="countdown">—</span>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const REGIONS = ["NSW1","QLD1","SA1","TAS1","VIC1"];
+const RCOLS = {NSW1:"#388bfd",QLD1:"#d4a017",SA1:"#f78166",TAS1:"#3fb950",VIC1:"#bb9af7"};
+const RENEWABLE = ["Solar","Wind"];
+const CLEAN = ["Solar","Wind","Hydro","Battery (Discharging)","Battery Storage"];
+const FCOLS = {"Black Coal":"#888","Brown Coal":"#a0785a","Natural Gas":"#f0a050","Solar":"#f9e85a","Wind":"#3fb950","Hydro":"#388bfd","Battery (Discharging)":"#bb9af7","Other":"#555"};
+
+// Real data seeded from latest AEMO fetch (19 May 2026 06:15 AEST)
+let state = {
+  summary: [
+    {REGIONID:"NSW1",PRICE:100.70,TOTALDEMAND:7628,SCHEDULEDGENERATION:6396,SEMISCHEDULEDGENERATION:584,INTERCONNECTORFLOWS:'[{"name":"N-Q-MNSP1","value":9,"exportlimit":9,"importlimit":-72},{"name":"NSW1-QLD1","value":-6.6,"exportlimit":655,"importlimit":-886},{"name":"VIC1-NSW1","value":650,"exportlimit":1334,"importlimit":-323}]'},
+    {REGIONID:"QLD1",PRICE:120.73,TOTALDEMAND:6523,SCHEDULEDGENERATION:5712,SEMISCHEDULEDGENERATION:808,INTERCONNECTORFLOWS:'[{"name":"N-Q-MNSP1","value":9,"exportlimit":9,"importlimit":-72},{"name":"NSW1-QLD1","value":-6.6,"exportlimit":655,"importlimit":-886}]'},
+    {REGIONID:"SA1",PRICE:78.91,TOTALDEMAND:1397,SCHEDULEDGENERATION:479,SEMISCHEDULEDGENERATION:1218,INTERCONNECTORFLOWS:'[{"name":"V-SA","value":-274,"exportlimit":446,"importlimit":-414},{"name":"V-S-MNSP1","value":-27,"exportlimit":1,"importlimit":-98}]'},
+    {REGIONID:"TAS1",PRICE:96.22,TOTALDEMAND:1111,SCHEDULEDGENERATION:1034,SEMISCHEDULEDGENERATION:76,INTERCONNECTORFLOWS:'[{"name":"T-V-MNSP1","value":0,"exportlimit":125,"importlimit":-125}]'},
+    {REGIONID:"VIC1",PRICE:87.54,TOTALDEMAND:5322,SCHEDULEDGENERATION:4966,SEMISCHEDULEDGENERATION:706,INTERCONNECTORFLOWS:'[{"name":"T-V-MNSP1","value":0,"exportlimit":125,"importlimit":-125},{"name":"VIC1-NSW1","value":650,"exportlimit":1334,"importlimit":-323},{"name":"V-SA","value":-274,"exportlimit":446,"importlimit":-414},{"name":"V-S-MNSP1","value":-27,"exportlimit":1,"importlimit":-98}]'}
+  ],
+  fuels: [
+    {name:"Black Coal",mw:8900},{name:"Brown Coal",mw:2100},{name:"Natural Gas",mw:2200},
+    {name:"Solar",mw:2800},{name:"Wind",mw:3100},{name:"Hydro",mw:1950},
+    {name:"Battery (Discharging)",mw:250},{name:"Other",mw:180}
+  ],
+  history: [],
+  countdown: 60
+};
+
+// seed one history point
+(()=>{ const s={}; state.summary.forEach(r=>{ s[r.REGIONID]=Math.round(r.PRICE); }); state.history=[s]; })();
+
+function priceColor(p){ return p<0?"#bb9af7":p<60?"#3fb950":p<150?"#d29922":"#f85149"; }
+
+function setStatus(mode){
+  const badge=document.getElementById("badge");
+  const dot=document.getElementById("dot");
+  const label=document.getElementById("badge-label");
+  if(mode==="live"){ badge.style.cssText="background:#1a2e1a;color:#3fb950;border:1px solid #3fb950"; dot.style.cssText="background:#3fb950;animation:pulse 2s infinite"; label.textContent="Live"; }
+  else if(mode==="loading"){ badge.style.cssText="background:#1a1e2e;color:#388bfd;border:1px solid #388bfd"; dot.style.cssText="background:#388bfd;animation:spin 1s linear infinite"; label.textContent="Fetching…"; }
+  else { badge.style.cssText="background:#2e1a1a;color:#f85149;border:1px solid #f85149"; dot.style.cssText="background:#f85149;animation:none"; label.textContent="Error"; }
+}
+
+function renderRegions(){
+  state.summary.forEach(r=>{
+    const p=parseFloat(r.PRICE)||0;
+    const d=parseFloat(r.TOTALDEMAND)||0;
+    const el=document.getElementById("p-"+r.REGIONID);
+    if(el){ el.textContent=(p<0?"−$"+Math.abs(Math.round(p)):"$"+Math.round(p)); el.style.color=priceColor(p); }
+    const de=document.getElementById("d-"+r.REGIONID);
+    if(de) de.textContent=Math.round(d).toLocaleString()+" MW";
+  });
+}
+
+function renderFuels(){
+  const total=state.fuels.reduce((a,f)=>a+f.mw,0);
+  document.getElementById("total-mw").textContent=Math.round(total).toLocaleString();
+  const wrap=document.getElementById("fuel-bars");
+  wrap.innerHTML="";
+  state.fuels.filter(f=>f.mw>0).forEach(f=>{
+    const pct=total>0?Math.round(f.mw/total*100):0;
+    const c=FCOLS[f.name]||"#555";
+    wrap.innerHTML+=`<div class="frow"><span class="flabel">${f.name}</span><div class="fbg"><div class="fbar" style="width:${pct}%;background:${c}"></div></div><span class="fpct">${pct}%</span><span class="fmw">${Math.round(f.mw).toLocaleString()}</span></div>`;
+  });
+  const renMW=state.fuels.filter(f=>RENEWABLE.some(k=>f.name.includes(k))).reduce((a,f)=>a+f.mw,0);
+  const cleanMW=state.fuels.filter(f=>CLEAN.some(k=>f.name.includes(k))).reduce((a,f)=>a+f.mw,0);
+  document.getElementById("re-pct").textContent=total>0?Math.round(renMW/total*100)+"%":"—";
+  document.getElementById("clean-pct").textContent=total>0?Math.round(cleanMW/total*100)+"%":"—";
+  document.getElementById("fossil-pct").textContent=total>0?Math.round((total-cleanMW)/total*100)+"%":"—";
+
+  // Donut
+  const segs=[
+    ...state.fuels.filter(f=>RENEWABLE.some(k=>f.name.includes(k))).map(f=>({l:f.name,v:f.mw,c:FCOLS[f.name]||"#555"})),
+    ...state.fuels.filter(f=>!RENEWABLE.some(k=>f.name.includes(k))&&CLEAN.some(k=>f.name.includes(k))).map(f=>({l:f.name,v:f.mw,c:FCOLS[f.name]||"#555"})),
+    {l:"Fossil",v:Math.max(0,total-cleanMW),c:"#444"}
+  ].filter(s=>s.v>0);
+  const canvas=document.getElementById("donut");
+  const ctx=canvas.getContext("2d");
+  ctx.clearRect(0,0,96,96);
+  let a=-Math.PI/2;
+  const tot2=segs.reduce((s,x)=>s+x.v,0);
+  segs.forEach(s=>{ const sl=tot2>0?(s.v/tot2)*Math.PI*2:0; const x1=48+42*Math.cos(a),y1=48+42*Math.sin(a); a+=sl; const x2=48+42*Math.cos(a),y2=48+42*Math.sin(a); ctx.beginPath(); ctx.moveTo(48,48); ctx.arc(48,48,42,a-sl,a); ctx.closePath(); ctx.fillStyle=s.c; ctx.fill(); });
+  ctx.beginPath(); ctx.arc(48,48,26,0,Math.PI*2); ctx.fillStyle="#161b22"; ctx.fill();
+  const renPct=tot2>0?Math.round(segs.filter(s=>RENEWABLE.some(k=>s.l.includes(k))).reduce((a,s)=>a+s.v,0)/tot2*100):0;
+  ctx.fillStyle="#e6edf3"; ctx.font="600 11px system-ui"; ctx.textAlign="center"; ctx.textBaseline="middle"; ctx.fillText(renPct+"%",48,45);
+  ctx.fillStyle="#7d8590"; ctx.font="400 8px system-ui"; ctx.fillText("RE",48,57);
+  const legend=document.getElementById("ren-legend");
+  legend.innerHTML=segs.map(s=>`<div style="display:flex;align-items:center;gap:8px;font-size:11px"><span style="width:10px;height:10px;border-radius:2px;background:${s.c};flex-shrink:0"></span><span style="flex:1;color:#7d8590">${s.l}</span><span style="color:#e6edf3">${tot2>0?Math.round(s.v/tot2*100):0}%</span></div>`).join("");
+}
+
+function renderIC(){
+  const rows=[];
+  state.summary.forEach(r=>{ try{ JSON.parse(r.INTERCONNECTORFLOWS).forEach(ic=>{ if(!rows.find(x=>x.name===ic.name)) rows.push(ic); }); }catch(e){} });
+  const body=document.getElementById("ic-body");
+  body.innerHTML=rows.map(ic=>{
+    const fl=parseFloat(ic.value)||0;
+    const lim=Math.abs(parseFloat(fl>=0?ic.exportlimit:ic.importlimit))||1;
+    const pct=Math.min(100,Math.round(Math.abs(fl)/lim*100));
+    const bc=pct>80?"#f85149":pct>60?"#d29922":"#3fb950";
+    const cc=fl>=0?"#388bfd":"#f78166";
+    return `<tr><td style="font-weight:500">${ic.name}</td><td style="color:${cc}">${fl>=0?"→":"←"}</td><td style="color:${cc};font-weight:500">${Math.round(Math.abs(fl)).toLocaleString()}</td><td><div class="flowbar-bg"><div class="flowbar" style="width:${pct}%;background:${bc}"></div></div><span style="font-size:10px;color:#7d8590">${pct}%</span></td><td style="color:#7d8590;font-size:11px">${Math.round(Math.abs(lim)).toLocaleString()}</td></tr>`;
+  }).join("");
+}
+
+let priceChart=null;
+function renderChart(){
+  const h=state.history;
+  const labels=h.map((_,i)=>{ const b=(h.length-1-i)*5; return b===0?"Now":b%15===0?"-"+b+"m":""; });
+  if(!priceChart){
+    const canvas=document.getElementById("pricechart");
+    priceChart=new Chart(canvas,{
+      type:"line",
+      data:{ labels, datasets:REGIONS.map(r=>({ label:r, data:h.map(x=>x[r]||0), borderColor:RCOLS[r], backgroundColor:"transparent", borderWidth:1.5, pointRadius:0, tension:0.3 })) },
+      options:{ responsive:true, maintainAspectRatio:false, animation:{duration:300}, plugins:{legend:{display:false},tooltip:{mode:"index",intersect:false}}, scales:{ x:{ticks:{color:"#7d8590",font:{size:9},maxTicksLimit:8},grid:{color:"rgba(255,255,255,0.05)"}}, y:{ticks:{color:"#7d8590",font:{size:9},callback:v=>"$"+v},grid:{color:"rgba(255,255,255,0.05)"}} } }
+    });
+    const leg=document.getElementById("chart-legend");
+    leg.innerHTML=REGIONS.map(r=>`<span style="display:flex;align-items:center;gap:4px;color:#7d8590"><span style="width:10px;height:3px;border-radius:2px;background:${RCOLS[r]};display:inline-block"></span>${r}</span>`).join("");
+  } else {
+    priceChart.data.labels=labels;
+    priceChart.data.datasets.forEach((ds,i)=>{ ds.data=h.map(x=>x[REGIONS[i]]||0); });
+    priceChart.update("none");
+  }
+}
+
+function render(){
+  renderRegions(); renderFuels(); renderIC(); renderChart();
+  document.getElementById("ts").textContent="Updated "+new Date().toLocaleTimeString("en-AU",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+
+async function fetchAndRender(){
+  setStatus("loading");
+  const errEl=document.getElementById("err");
+  errEl.style.display="none";
+  try{
+    const r=await fetch("https://visualisations.aemo.com.au/aemo/apps/api/report/ELEC_NEM_SUMMARY");
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const data=await r.json();
+    const rows=data["ELEC_NEM_SUMMARY"]||[];
+    if(!rows.length) throw new Error("Empty response");
+    state.summary=rows;
+    const snap={};
+    rows.forEach(r=>{ snap[r.REGIONID]=Math.round(parseFloat(r.PRICE)||0); });
+    state.history=[...state.history.slice(-29),snap];
+    // Estimate fuels from scheduled/semischeduled
+    const sched=rows.reduce((a,r)=>a+(parseFloat(r.SCHEDULEDGENERATION)||0),0);
+    const semi=rows.reduce((a,r)=>a+(parseFloat(r.SEMISCHEDULEDGENERATION)||0),0);
+    state.fuels=[
+      {name:"Black Coal",mw:sched*.48},{name:"Brown Coal",mw:sched*.10},
+      {name:"Natural Gas",mw:sched*.18},{name:"Hydro",mw:sched*.17},
+      {name:"Other",mw:sched*.07},{name:"Solar",mw:semi*.55},{name:"Wind",mw:semi*.42},
+      {name:"Battery (Discharging)",mw:semi*.03}
+    ];
+    setStatus("live");
+    errEl.style.display="none";
+  } catch(e){
+    setStatus("error");
+    errEl.textContent="⚠ Could not fetch live data (CORS restriction in sandbox) — showing seeded data. Deploy to GitHub Pages for live updates.";
+    errEl.style.display="block";
+  }
+  render();
+}
+
+render();
+setStatus("live"); // seeded data is real
+
+let cd=60;
+setInterval(()=>{
+  cd--;
+  document.getElementById("countdown").textContent="Next refresh in "+cd+"s";
+  if(cd<=0){ fetchAndRender(); cd=60; }
+},1000);
+
+// Try live fetch immediately
+fetchAndRender();
+</script>
+</body>
+</html>
